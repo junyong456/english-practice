@@ -1,55 +1,121 @@
 :root {
   color-scheme: light;
-  --bg: #f3f6f4;
-  --ink: #1d2b27;
-  --soft: #50615b;
-  --line: #b9c8c1;
-  --main: #1f6353;
-  --rec: #a8362a;
+  --room: #e6ecef;
+  --ink: #17303d;
+  --soft: #4a606b;
+  --line: #b4c3ca;
+  --doctor: #175a78;
+  --patient: #f5dfb8;
+  --patient-ink: #684108;
+  --rec: #ad3528;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--room);
   color: var(--ink);
   font: 1.0625rem/1.6 system-ui, "Noto Sans KR", sans-serif;
   word-break: keep-all;
+  overflow-wrap: anywhere;
 }
-main { max-width: 34rem; margin: 0 auto; padding: 1.5rem 1.25rem 10rem; }
-h1 { margin: 0; font-size: 1.5rem; line-height: 1.3; }
-h2 { margin: 0 0 .75rem; font-size: 1.125rem; }
+main { max-width: 34rem; margin: 0 auto; padding: 1.25rem 1.25rem 4rem; }
+h1 { margin: 0; font-size: 1.625rem; line-height: 1.3; }
+h1:focus { outline: none; }
+h2 { margin: 2.25rem 0 .5rem; font-size: 1.125rem; }
 p { margin: .5rem 0; }
-header p, .hint, .korean { color: var(--soft); }
-section { margin-top: 2rem; }
-.privacy { margin-top: 1.25rem; font-size: .9375rem; }
-.phrase { padding: 1.5rem 0; border-block: 1px solid var(--line); }
-.english { margin: 0; font-size: 1.875rem; font-weight: 650; line-height: 1.3; word-break: normal; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-button, select {
+a { color: var(--doctor); }
+b { color: var(--patient-ink); font-weight: 650; }
+small { flex: none; color: var(--soft); font-size: .875rem; }
+.notice { margin: 0; padding: .875rem 1.25rem; background: var(--rec); color: #fff; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+button, select, .button {
+  display: block;
   width: 100%;
-  min-height: 3.5rem;
-  border: 1px solid var(--main);
-  border-radius: .75rem;
+  min-height: 3.25rem;
+  padding: .75rem;
+  border: 1px solid var(--doctor);
+  border-radius: .625rem;
   background: #fff;
-  color: var(--main);
+  color: var(--doctor);
   font: inherit;
   font-weight: 600;
-}
-button.active { background: var(--main); color: #fff; }
-button.record { margin-bottom: .75rem; min-height: 4.5rem; background: var(--main); color: #fff; }
-button.record.active { background: var(--rec); border-color: var(--rec); }
-button:disabled, select:disabled { border-color: var(--line); background: transparent; color: #5f6f69; }
-button:focus-visible, select:focus-visible { outline: 3px solid #d08a1d; outline-offset: 2px; }
-label { display: block; margin: 1rem 0 .25rem; color: var(--soft); font-size: .9375rem; }
-select { padding: 0 .75rem; border-color: var(--line); color: var(--ink); font-weight: 400; }
-.status {
-  position: fixed;
-  inset: auto 0 0;
-  margin: 0;
-  padding: .875rem 1.25rem calc(.875rem + env(safe-area-inset-bottom));
-  background: var(--ink);
-  color: #fff;
+  line-height: 1.4;
   text-align: center;
+  text-decoration: none;
 }
-.status:empty { display: none; }
-.status.error { background: #7d261d; }
+button.active, .primary { background: var(--doctor); color: #fff; }
+button:disabled, select:disabled { border-color: var(--line); background: transparent; color: #566b75; }
+button.plain { width: auto; min-height: 3rem; padding: .5rem 0; border: 0; background: none; text-decoration: underline; text-underline-offset: .25em; }
+:is(a, button, select, summary):focus-visible { outline: 3px solid #c77b0a; outline-offset: 2px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .625rem; }
+label { display: block; margin: 2rem 0 .25rem; color: var(--soft); }
+select { margin-bottom: .625rem; border-color: var(--line); color: var(--ink); font-weight: 400; text-align: left; }
+
+/* 홈과 목록 */
+.resume { margin: 1.5rem 0 0; }
+.resume-ko { font-size: 1.375rem; font-weight: 600; line-height: 1.45; }
+.resume .button { margin-top: 1rem; }
+ol { margin: 0; padding: 0; list-style: none; counter-reset: item; }
+ol li { border-top: 1px solid var(--line); counter-increment: item; }
+ol a, .later { display: flex; align-items: baseline; gap: .75rem; padding: .875rem 0; color: inherit; text-decoration: none; }
+ol span { flex: 1; }
+ol a::before, .later::before { content: counter(item); flex: none; min-width: 1.25rem; white-space: nowrap; color: var(--soft); font-variant-numeric: tabular-nums; }
+.flow a span { color: var(--doctor); font-weight: 650; }
+.later { color: var(--soft); }
+.privacy { margin-top: 2rem; font-size: .9375rem; }
+.phrases { margin-top: 1rem; }
+
+/* 연습 */
+.top { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .5rem; color: var(--soft); }
+.top a { padding: .5rem 0; }
+.top span { padding: .5rem 0; }
+.steps { display: flex; flex-wrap: wrap; overflow-wrap: normal; gap: .25rem; margin-bottom: 1.25rem; }
+.steps a {
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+  padding: .25rem;
+  border-bottom: 3px solid var(--line);
+  color: var(--soft);
+  font-size: .9375rem;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+}
+.steps a[aria-current] { border-color: var(--doctor); color: var(--ink); font-weight: 700; }
+.guide { font-size: 1.0625rem; font-weight: 400; line-height: 1.6; }
+
+/* 환자는 왼쪽, 의사는 오른쪽에 앉습니다. */
+.patient, .doctor { margin-top: 1rem; padding: 1rem 1.125rem; border-radius: 1.25rem; }
+.patient { margin-right: 1.5rem; border-bottom-left-radius: 0; background: var(--patient); }
+.doctor { margin-left: 1.5rem; border-bottom-right-radius: 0; background: #fff; }
+.patient h2, .doctor h2 { margin: 0 0 .5rem; font-size: .9375rem; font-weight: 600; }
+.patient h2 { color: var(--patient-ink); }
+.doctor h2 { color: var(--doctor); }
+.patient p { font-size: 1.25rem; line-height: 1.4; }
+.patient button { border-color: var(--patient-ink); color: var(--patient-ink); }
+.patient button.active { background: var(--patient-ink); color: #fff; }
+.patient button:disabled { border-color: #c9ab75; }
+.english { margin: 0; font-size: 1.625rem; font-weight: 650; line-height: 1.35; }
+[lang="en"] { word-break: normal; }
+.english i { display: inline-block; max-width: 100%; height: 1.05em; border-bottom: 3px solid var(--line); }
+.empty { display: block; padding: 1.5rem 0; color: var(--soft); font-size: 1.0625rem; font-weight: 400; }
+.korean { color: var(--soft); }
+.speak { margin-top: 1rem; }
+#record { min-height: 4.5rem; margin-bottom: .625rem; background: var(--doctor); color: #fff; font-size: 1.1875rem; }
+#record.active { border-color: var(--rec); background: var(--rec); }
+#record:disabled { border-color: var(--line); background: transparent; color: #566b75; }
+.status { min-height: 1.6em; margin: .75rem 0; text-align: center; }
+.status.error { color: var(--rec); font-weight: 600; }
+.next { background: transparent; }
+details { margin-top: 1.5rem; border-top: 1px solid var(--line); }
+summary { padding: 1rem 0; color: var(--doctor); font-weight: 600; }
+dl { margin: 0; }
+dt { color: var(--soft); font-size: .9375rem; }
+dd { margin: .125rem 0 1.25rem; }
+dd [lang="en"] { font-size: 1.125rem; font-weight: 600; }
+dd button { width: auto; min-width: 7rem; margin-top: .5rem; }
+.avoid { color: var(--rec); }
