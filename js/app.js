@@ -1,4 +1,6 @@
 import opening from '../data/opening.js';
+import presentIllness from '../data/present-illness.js';
+import moodAndSleep from '../data/mood-and-sleep.js';
 import {
   NO_VOICE, getSelected, getVoices, micMessage, play, say, sayMine, selectVoice, stopAll, watchVoices,
 } from './player.js';
@@ -7,13 +9,14 @@ import {
 } from './recorder.js';
 import { getLast, isDone, markDone, setLast } from './progress.js';
 
-const units = { [opening.id]: opening };
+const units = Object.fromEntries(
+  [opening, presentIllness, moodAndSleep].map((unit) => [unit.id, unit]));
 
 // 진료 흐름. id가 있는 단원만 열립니다.
 const flow = [
-  { id: 'opening', title: opening.title },
-  { title: '내원 이유, 현재 증상과 경과' },
-  { title: '기분, 불안, 수면, 식욕, 집중력' },
+  opening,
+  presentIllness,
+  moodAndSleep,
   { title: '과거력, 가족력, 복용 약, 음주와 약물' },
   { title: '정신상태검사, 자살 및 자해 위험 평가' },
   { title: '공감, 침묵, 말이 많거나 화난 환자' },
