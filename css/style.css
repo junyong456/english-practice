@@ -48,7 +48,7 @@ button, select, .button {
 button.active, .primary { background: var(--doctor); color: #fff; }
 button:disabled, select:disabled { border-color: var(--line); background: transparent; color: #566b75; }
 button.plain { width: auto; min-height: 3rem; padding: .5rem 0; border: 0; background: none; text-decoration: underline; text-underline-offset: .25em; }
-:is(a, button, select, summary):focus-visible { outline: 3px solid #c77b0a; outline-offset: 2px; }
+:is(a, button, select, input, summary):focus-visible { outline: 3px solid #c77b0a; outline-offset: 2px; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .625rem; }
 label { display: block; margin: 2rem 0 .25rem; color: var(--soft); }
 select { margin-bottom: .625rem; border-color: var(--line); color: var(--ink); font-weight: 400; text-align: left; }
@@ -111,6 +111,15 @@ ol a::before, .later::before { content: counter(item); flex: none; min-width: 1.
 .status { min-height: 1.6em; margin: .75rem 0; text-align: center; }
 .status.error { color: var(--rec); font-weight: 600; }
 .next { background: transparent; }
+#feedback { margin-top: .625rem; }
+.feedback { margin: 1rem 0 1.25rem; padding: 1rem 1.125rem; border: 1px solid var(--line); border-radius: .625rem; }
+.feedback h2 { margin: 0 0 .25rem; font-size: 1.25rem; }
+.feedback dl { margin-top: 1rem; }
+.feedback dd { margin-bottom: 1rem; }
+.feedback dd[lang="en"] { font-size: 1.125rem; font-weight: 600; }
+.feedback label { margin-top: 1rem; }
+.feedback input { width: 100%; min-height: 3.25rem; margin-bottom: .625rem; padding: .75rem; border: 1px solid var(--doctor); border-radius: .625rem; font: inherit; }
+.problem { color: var(--rec); font-weight: 600; }
 details { margin-top: 1.5rem; border-top: 1px solid var(--line); }
 summary { padding: 1rem 0; color: var(--doctor); font-weight: 600; }
 dl { margin: 0; }

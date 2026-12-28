@@ -5,8 +5,11 @@ import {
   NO_VOICE, getSelected, getVoices, micMessage, play, say, sayMine, selectVoice, stopAll, watchVoices,
 } from './player.js';
 import {
-  canRecord, discardRecording, hasRecording, isRecording, startRecording, stopRecording,
+  canRecord, discardRecording, getRecording, hasRecording, isRecording, startRecording, stopRecording,
 } from './recorder.js';
+import {
+  FeedbackError, feedbackEnabled, forgetPassword, hasPassword, requestFeedback, savePassword,
+} from './feedback.js';
 import { getLast, isDone, markDone, setLast } from './progress.js';
 
 const units = Object.fromEntries(
@@ -37,6 +40,7 @@ const $ = (selector) => view.querySelector(selector);
 
 let waitingForMic = false;
 let previousPlace = '';
+let feedbackRequest = null;
 
 function show(message, isError = false) {
   const status = $('#status');
@@ -83,7 +87,9 @@ function renderHome() {
         ? `<li><a href="#/${id}"><span>${title}</span><small>${countDone(units[id])}</small></a></li>`
         : `<li class="later"><span>${title}</span><small>준비 중</small></li>`).join('')}
     </ol>
-    <p class="privacy"><strong>실제 환자 정보를 입력하거나 녹음하지 마세요.</strong> 앱에 나오는 상황은 모두 가상입니다. 녹음은 저장하거나 전송하지 않으며, 다음 표현이나 과정으로 넘어가면 지워집니다.</p>`;
+    <p class="privacy"><strong>실제 환자 정보를 입력하거나 녹음하지 마세요.</strong> 앱에 나오는 상황은 모두 가상입니다. ${feedbackEnabled
+      ? '녹음은 "피드백 받기"를 누를 때만 Google AI로 전송됩니다. 이 앱은 녹음을 저장하지 않으며,'
+      : '녹음은 저장하거나 전송하지 않으며,'} 다음 표현이나 과정으로 넘어가면 지워집니다.</p>`;
 }
 
 const countDone = (unit) =>
@@ -183,8 +189,10 @@ function renderPractice(unit, index, step) {
         <button type="button" id="mine" data-needs="recording">내 녹음 듣기</button>
         <button type="button" id="compare" data-needs="voice recording">번갈아 듣기</button>
       </div>
+      ${feedbackEnabled ? '<button type="button" id="feedback" data-needs="recording">피드백 받기</button>' : ''}
     </section>` : ''}
     <p id="status" class="status" role="status"></p>
+    <section id="feedback-box" class="feedback" aria-live="polite" aria-label="피드백" hidden></section>
 
     <a class="button next" id="next" ${lastStep && lastPhrase ? '' : 'data-replace'}
       href="${lastStep ? (lastPhrase ? `#/${unit.id}` : link(index + 1, 1)) : link(index, step + 1)}">
@@ -246,6 +254,7 @@ function renderPractice(unit, index, step) {
       ['먼저 영어 음성입니다.', say(phrase.en)],
       ['이번에는 내 녹음입니다.', sayMine],
     ], show);
+    if (feedbackEnabled) $('#feedback').onclick = () => getFeedback(phrase, step);
     $('#record').onclick = () => toggleRecording(() => markDone(unit.id, phrase.id));
   }
   if (lastStep) {
@@ -266,6 +275,7 @@ async function toggleRecording(onRecorded) {
     return;
   }
   stopAll();
+  clearFeedback();
   waitingForMic = true;
   refresh();
   show('마이크를 준비하고 있습니다. 허용할지 물으면 "허용"을 눌러 주세요.');
@@ -285,10 +295,126 @@ async function toggleRecording(onRecorded) {
   if (document.hidden) stopRecording();
 }
 
+/* 피드백 */
+
+const verdicts = {
+  good: '이대로 좋습니다',
+  okay: '뜻은 통합니다',
+  revise: '고치면 좋습니다',
+};
+
+// 답은 AI가 쓴 글이므로 HTML이 아닌 글자로만 넣습니다.
+function add(parent, tag, text, props = {}) {
+  const element = Object.assign(document.createElement(tag), props);
+  element.textContent = text;
+  parent.append(element);
+  return element;
+}
+
+function openFeedbackBox() {
+  const box = $('#feedback-box');
+  box.replaceChildren();
+  box.hidden = false;
+  return box;
+}
+
+function clearFeedback() {
+  feedbackRequest?.abort();
+  feedbackRequest = null;
+  const box = $('#feedback-box');
+  if (box) {
+    box.hidden = true;
+    box.replaceChildren();
+  }
+}
+
+async function getFeedback(phrase, step) {
+  stopAll();
+  show('');
+  clearFeedback();
+  if (!hasPassword()) {
+    askPassword(phrase, step);
+    return;
+  }
+  const request = new AbortController();
+  feedbackRequest = request;
+  add(openFeedbackBox(), 'p', '내 말을 듣고 있습니다. 몇 초 걸릴 수 있습니다.');
+  $('#feedback-box').scrollIntoView({ block: 'nearest' });
+  try {
+    const result = await requestFeedback(getRecording(), phrase, step, request.signal);
+    if (feedbackRequest !== request) return; // 그 사이 다른 화면으로 옮겼습니다.
+    drawFeedback(result);
+  } catch (error) {
+    if (feedbackRequest !== request) return;
+    const message = error instanceof FeedbackError
+      ? error.message
+      : '피드백을 받지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+    if (error.code === 'password') {
+      forgetPassword();
+      askPassword(phrase, step, message);
+    } else {
+      add(openFeedbackBox(), 'p', message, { className: 'problem' });
+    }
+  }
+  feedbackRequest = null;
+  $('#feedback-box').scrollIntoView({ block: 'nearest' }); // 화면 아래에 가려지지 않게 합니다.
+}
+
+function askPassword(phrase, step, problem = '') {
+  const box = openFeedbackBox();
+  add(box, 'h2', '피드백을 받으려면');
+  add(box, 'p', '녹음이 Google AI로 전송됩니다. 실제 환자 정보는 말하지 마세요.');
+  if (problem) add(box, 'p', problem, { className: 'problem' });
+  const form = add(box, 'form', '');
+  add(form, 'label', '서버를 만들 때 정한 개인 암호', { htmlFor: 'password' });
+  const input = add(form, 'input', '', {
+    id: 'password', type: 'password', required: true, autocomplete: 'current-password',
+  });
+  add(form, 'button', '저장하고 피드백 받기', { type: 'submit' });
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    savePassword(input.value.trim());
+    getFeedback(phrase, step);
+  };
+  input.focus();
+}
+
+function drawFeedback(result) {
+  const box = openFeedbackBox();
+  if (result.verdict === 'unheard') {
+    add(box, 'p', '말소리를 알아듣지 못했습니다. 조용한 곳에서 조금 더 크게 다시 녹음해 주세요.', { className: 'problem' });
+    return;
+  }
+  add(box, 'h2', verdicts[result.verdict]);
+  add(box, 'p', result.comment);
+  const list = add(box, 'dl', '');
+  add(list, 'dt', 'AI가 들은 내 말');
+  add(list, 'dd', result.heard, { lang: 'en' });
+  if (result.suggestion) {
+    add(list, 'dt', '이렇게 말해 보세요');
+    const item = add(list, 'dd', '');
+    add(item, 'span', result.suggestion, { lang: 'en' });
+    const button = add(item, 'button', '듣기', { type: 'button' });
+    button.dataset.needs = 'voice';
+    button.onclick = () => play(button, [['추천 표현을 재생합니다.', say(result.suggestion)]], show);
+  }
+  if (result.unclear.length) {
+    add(list, 'dt', '잘 안 들린 단어');
+    add(list, 'dd', result.unclear.join(', '), { lang: 'en' });
+  }
+  if (result.clinicalNote) {
+    add(list, 'dt', '확인 필요');
+    add(list, 'dd', result.clinicalNote);
+  }
+  add(box, 'small', 'AI 피드백은 틀릴 수 있습니다.');
+  refresh();
+}
+
 /* 화면 이동 */
 
 function render() {
   stopAll();
+  clearFeedback();
   discardRecording();
   waitingForMic = false;
 

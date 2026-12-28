@@ -1,5 +1,6 @@
-// 녹음은 메모리에만 두며, 저장하거나 전송하지 않습니다.
+// 녹음은 메모리에만 둡니다. 전송은 '피드백 받기'를 누를 때 feedback.js가 합니다.
 let recorder = null;
+let recording = null;
 let recordingUrl = null;
 let player = null;
 let finishPlaying = null;
@@ -9,7 +10,8 @@ export const canRecord = () =>
   Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
 
 export const isRecording = () => recorder?.state === 'recording';
-export const hasRecording = () => recordingUrl !== null;
+export const hasRecording = () => recording !== null;
+export const getRecording = () => recording;
 
 // 녹음을 시작하면 true, 그 사이 화면을 옮겼으면 false를 돌려줍니다.
 // onStop(true)는 새 녹음이 준비됐다는 뜻입니다.
@@ -35,7 +37,8 @@ export async function startRecording(onStop) {
       if (mine !== session) return;
       if (chunks.length) {
         if (recordingUrl) URL.revokeObjectURL(recordingUrl);
-        recordingUrl = URL.createObjectURL(new Blob(chunks, { type: current.mimeType }));
+        recording = new Blob(chunks, { type: current.mimeType });
+        recordingUrl = URL.createObjectURL(recording);
       }
       onStop(chunks.length > 0);
     };
@@ -57,6 +60,7 @@ export function discardRecording() {
   stopPlaying();
   stopRecording();
   if (recordingUrl) URL.revokeObjectURL(recordingUrl);
+  recording = null;
   recordingUrl = null;
 }
 

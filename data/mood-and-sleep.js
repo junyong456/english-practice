@@ -57,7 +57,6 @@ export default {
       avoid: "It's all in your head.",
       why: '환자가 겪는 증상을 부정하는 말입니다.',
       reply: 'Yes. I thought I was having a heart attack.',
-      review: '신체 질환을 감별하는 질문은 넣지 않았습니다. 따로 필요한지 확인해 주세요.',
     },
     {
       id: 'sleep',
